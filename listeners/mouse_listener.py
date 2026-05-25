@@ -1,5 +1,5 @@
 from pynput import mouse
-from tray import on_mouse_click, on_mouse_move, on_mouse_scroll
+from handlers import on_mouse_click, on_mouse_move, on_mouse_scroll
 
 # ─────────────────────────────────────────────
 #  MOUSE

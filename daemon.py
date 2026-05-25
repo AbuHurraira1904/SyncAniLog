@@ -1,6 +1,6 @@
 import threading
-from listeners import run_keyboard_listener
-from listeners import run_mouse_listener
+from listeners.keyboard_listener import run_keyboard_listener
+from listeners.mouse_listener import run_mouse_listener
 from tray import run_tray
 
 # ─────────────────────────────────────────────
