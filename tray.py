@@ -1,51 +1,53 @@
-import threading
+"""
+tray.py — System Tray Icon
+---------------------------
+Draws the tray icon and handles the right-click menu.
+Edit the icon color or menu items here.
+"""
 
-from PIL import Image, ImageDraw
+import threading
 import pystray
-from pystray import MenuItem as item 
- 
-# ─────────────────────────────────────────────
-#  TRAY ICON
-# ─────────────────────────────────────────────
- 
-def create_tray_icon():
-    """Draw a simple colored circle as the tray icon."""
+from pystray import MenuItem as item
+from PIL import Image, ImageDraw
+
+
+def create_icon():
+    """Draw a simple circle as the tray icon. Change fill color to customize."""
     size = 64
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    # Filled circle — change color to whatever you like
     draw.ellipse([4, 4, size - 4, size - 4], fill=(70, 130, 180, 255))
     return img
- 
- 
-def on_show_status(icon, item):
-    """Tray menu → Show Status (customize as needed)."""
+
+
+def show_status(icon, item):
+    """Tray menu → Show Status popup."""
     import ctypes
-    def show():
+    def _show():
         ctypes.windll.user32.MessageBoxW(
             0,
-            "Daemon is running.\n\nKeyboard and mouse hooks are active.",
+            "Daemon is running.\n\nListening for MPV events via IPC pipe.\nPipe: \\\\.\\pipe\\mpv",
             "Daemon Status",
-            0x40
+            0x40  # MB_ICONINFORMATION
         )
-    threading.Thread(target=show, daemon=True).start()
- 
- 
+    threading.Thread(target=_show, daemon=True).start()
+
+
 def on_quit(icon, item):
-    """Tray menu → Quit: stop listeners and exit."""
+    """Tray menu → Quit."""
     icon.stop()
- 
- 
+
+
 def run_tray(stop_event):
-    """Run the system tray icon (blocking until quit)."""
+    """Run the system tray icon. Blocks until the user quits."""
     icon = pystray.Icon(
         name="daemon",
-        icon=create_tray_icon(),
-        title="Daemon",  # Tooltip on hover
+        icon=create_icon(),
+        title="MPV Daemon",
         menu=pystray.Menu(
-            item("Show Status", on_show_status),
+            item("Show Status", show_status),
             item("Quit", on_quit),
         )
     )
     icon.run()
-    stop_event.set()  # Signal listeners to stop when tray exits
+    stop_event.set()  # Signal listener thread to shut down
