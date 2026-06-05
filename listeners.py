@@ -17,6 +17,7 @@ import win32file
 import win32pipe
 import pywintypes
 import handlers
+import obs
 
 
 PIPE_NAME   = r"\\.\pipe\mpv"
@@ -24,6 +25,20 @@ RETRY_DELAY = 3  # seconds between reconnect attempts
 
 # Request ID reserved for get_property queries
 _TIME_POS_REQUEST_ID = 99
+
+
+# ─── OBS-aware fire helper ────────────────────────────────────────────────────
+
+def _fire(handler, *args):
+    """
+    Call a handler only if OBS is active and recording.
+    Appends the current OBS recording timestamp as the last argument.
+    Silently skips if OBS is not running or not recording.
+    """
+    obs_ts = obs.get_recording_timestamp()
+    if obs_ts is None:
+        return  # OBS not running or not recording — skip
+    handler(*args, obs_ts)
 
 
 # ─── Properties to observe ───────────────────────────────────────────────────
@@ -89,7 +104,7 @@ def dispatch(event: dict):
             if _state["seeking"]:
                 # Seek just completed — report the landed timestamp
                 _state["seeking"] = False
-                handlers.on_seek(data)
+                _fire(handlers.on_seek, data)
             # else: it was a play/pause timestamp query — handled inline below
         return
 
@@ -156,9 +171,9 @@ def dispatch_time_for_action(event: dict):
         action = _pending_action.pop(0)
         ts = data if (error == "success" and isinstance(data, (int, float))) else None
         if action == "pause":
-            handlers.on_pause(ts)
+            _fire(handlers.on_pause, ts)
         elif action == "play":
-            handlers.on_play(ts)
+            _fire(handlers.on_play, ts)
 
 
 # ─── Main listener loop ───────────────────────────────────────────────────────
